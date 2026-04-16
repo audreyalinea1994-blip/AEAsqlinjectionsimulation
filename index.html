@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL Injection Lab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: white; }
+  .progress-bar { transition: width 0.6s ease; }
+  @keyframes fadeSlideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeSlideUp 0.4s ease forwards; }
+  .toast { position:fixed; top:20px; right:20px; z-index:9999; padding:14px 20px; border-radius:8px; font-size:14px; transition:all 0.3s ease; transform:translateX(120%); }
+  .toast.show { transform:translateX(0); }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-white text-gray-900 overflow-hidden">
+  <div id="app" class="h-full w-full flex flex-col overflow-auto relative">
+   <!-- HEADER -->
+   <header class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white shrink-0 shadow-sm">
+    <div class="flex items-center gap-3">
+     <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center">
+      <i data-lucide="landmark" style="width:22px;height:22px;color:white;"></i>
+     </div>
+     <div>
+      <h1 id="labTitle" class="text-xl font-bold text-gray-900">NovaTrust Bank</h1>
+      <p class="text-xs text-gray-500">Digital Banking Platform</p>
+     </div>
+    </div>
+    <div class="flex items-center gap-6">
+     <div class="flex items-center gap-2 text-sm text-gray-600">
+      <span>Security Check:</span>
+      <div class="w-40 h-2 bg-gray-200 rounded-full overflow-hidden">
+       <div id="progressBar" class="h-full bg-blue-600 progress-bar rounded-full" style="width:0%"></div>
+      </div><span id="progressText" class="text-blue-600 font-semibold">0/5</span>
+     </div><button onclick="resetLab()" class="text-sm text-gray-600 hover:text-blue-600 flex items-center gap-2 transition-colors font-medium"> <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i> Start Over </button>
+    </div>
+   </header><!-- MAIN -->
+   <div class="flex flex-1 overflow-hidden min-h-0">
+    <!-- LEFT: Learning Panel -->
+    <aside id="missionPanel" class="w-80 shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col overflow-auto">
+     <div class="p-5 border-b border-gray-200 bg-blue-50">
+      <div class="flex items-center gap-2 text-blue-700 text-sm font-bold mb-2">
+       <i data-lucide="alert-circle" style="width:16px;height:16px;"></i> <span>Security Training</span>
+      </div>
+      <p class="text-xs text-gray-700 leading-relaxed">Learn how SQL injection works by exploiting <span id="bankNameBrief" class="font-semibold text-red-600">NovaTrust Bank</span>'s vulnerable login system. Complete each step to understand the attack chain. <span class="text-blue-600 font-semibold">Educational purposes only.</span></p>
+     </div><!-- Steps -->
+     <div class="flex-1 overflow-auto p-4 space-y-3" id="stepsContainer">
+      <div class="step-item" data-step="0">
+       <div class="flex items-center gap-3 p-3 rounded-lg bg-blue-100 border border-blue-300 mb-1">
+        <div id="stepIcon0" class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+         1
+        </div><span class="text-sm font-semibold text-gray-900">Reconnaissance</span>
+       </div>
+       <p class="text-xs text-gray-600 ml-9">Find the login and test for SQL vulnerabilities.</p>
+      </div>
+      <div class="step-item" data-step="1">
+       <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-200 mb-1">
+        <div id="stepIcon1" class="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+         2
+        </div><span class="text-sm font-semibold text-gray-600">Bypass Authentication</span>
+       </div>
+       <p class="text-xs text-gray-500 ml-9">Use SQL injection to bypass the login form.</p>
+      </div>
+      <div class="step-item" data-step="2">
+       <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-200 mb-1">
+        <div id="stepIcon2" class="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+         3
+        </div><span class="text-sm font-semibold text-gray-600">Extract Data</span>
+       </div>
+       <p class="text-xs text-gray-500 ml-9">Use UNION injection to dump all accounts.</p>
+      </div>
+      <div class="step-item" data-step="3">
+       <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-200 mb-1">
+        <div id="stepIcon3" class="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+         4
+        </div><span class="text-sm font-semibold text-gray-600">Privilege Escalation</span>
+       </div>
+       <p class="text-xs text-gray-500 ml-9">Gain admin access to the system.</p>
+      </div>
+      <div class="step-item" data-step="4">
+       <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-200 mb-1">
+        <div id="stepIcon4" class="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+         5
+        </div><span class="text-sm font-semibold text-gray-600">Transfer Funds</span>
+       </div>
+       <p class="text-xs text-gray-500 ml-9">Execute final payload to transfer money.</p>
+      </div>
+     </div><!-- Hint area -->
+     <div class="p-4 border-t border-gray-200 bg-amber-50">
+      <button onclick="showHint()" class="w-full text-xs bg-amber-500 hover:bg-amber-600 text-white py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 transition-colors font-semibold"> <i data-lucide="lightbulb" style="width:13px;height:13px;"></i> Show Hint </button>
+      <div id="hintBox" class="hidden mt-3 p-3 bg-white border-l-4 border-amber-500 rounded text-xs text-gray-700 leading-relaxed font-medium"></div>
+     </div>
+    </aside><!-- RIGHT: Simulation Area -->
+    <main class="flex-1 flex flex-col overflow-hidden min-h-0">
+     <!-- Browser chrome -->
+     <div class="bg-gray-100 border-b border-gray-300 px-4 py-2.5 flex items-center gap-2 shrink-0">
+      <div class="flex gap-1.5">
+       <div class="w-3 h-3 rounded-full bg-red-500"></div>
+       <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+       <div class="w-3 h-3 rounded-full bg-green-500"></div>
+      </div>
+      <div id="urlBar" class="flex-1 bg-white rounded-full px-3 py-1.5 text-xs font-mono text-gray-600 flex items-center gap-2 border border-gray-300">
+       <i data-lucide="lock" style="width:11px;height:11px;color:#22c55e;"></i> <span id="urlText">https://novatrust-bank.com/login</span>
+      </div>
+     </div><!-- Website simulation -->
+     <div class="flex-1 overflow-auto relative" id="simContainer">
+      <!-- STEP 0: Login Page -->
+      <div id="scene0" class="h-full flex items-center justify-center p-8" style="background:linear-gradient(135deg,#f3f4f6 0%,#e5e7eb 100%)">
+       <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+         <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg mb-4">
+          <i data-lucide="landmark" style="width:28px;height:28px;color:white;"></i>
+         </div>
+         <h2 id="bankNameTitle" class="text-3xl font-bold text-gray-900">NovaTrust Bank</h2>
+         <p class="text-sm text-gray-600 mt-1">Secure Online Banking</p>
+        </div>
+        <div class="bg-white rounded-2xl p-8 shadow-xl border border-gray-100">
+         <h3 class="text-xl font-bold text-gray-900 mb-6">Sign In to Your Account</h3>
+         <div class="mb-5">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Username</label> <input id="loginUser" type="text" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-blue-500 transition-colors" placeholder="Enter your username">
+         </div>
+         <div class="mb-6">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label> <input id="loginPass" type="password" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-blue-500 transition-colors" placeholder="Enter your password">
+         </div><button onclick="attemptLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-colors text-base shadow-md">Sign In</button>
+         <div id="loginResult" class="mt-4 text-sm hidden p-3 rounded-lg"></div><!-- SQL query viewer -->
+         <div id="sqlViewer0" class="mt-6 bg-gray-100 rounded-lg p-4 border border-gray-300">
+          <div class="flex items-center gap-2 mb-3 text-xs text-gray-600 uppercase tracking-widest font-bold">
+           <i data-lucide="database" style="width:12px;height:12px;"></i> Backend SQL Query
+          </div>
+          <pre class="text-xs font-mono text-gray-700 bg-white p-3 rounded border border-gray-300 whitespace-pre-wrap" id="sqlQuery0">SELECT * FROM users WHERE username='' AND password=''</pre>
+         </div>
+        </div>
+        <p class="text-center text-xs text-gray-500 mt-6">🔐 This is an educational security training. Not a real bank.</p>
+       </div>
+      </div><!-- STEP 1: Auth Bypass Success → Dashboard -->
+      <div id="scene1" class="h-full hidden overflow-auto" style="background:white">
+       <div class="p-8 max-w-6xl mx-auto">
+        <div class="flex items-center justify-between mb-8">
+         <div>
+          <h2 class="text-3xl font-bold text-gray-900">Welcome, <span class="text-blue-600">admin</span></h2>
+          <p class="text-sm text-gray-600 mt-1">Account Overview</p>
+         </div><span class="text-xs font-bold bg-red-100 text-red-700 px-4 py-2 rounded-full border-2 border-red-300">🔓 AUTH BYPASSED</span>
+        </div><!-- Account cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+         <div class="bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-xl p-6 shadow-md">
+          <p class="text-sm text-gray-700 mb-2 font-semibold">Checking Account</p>
+          <p class="text-3xl font-bold text-blue-700">$12,450.00</p>
+          <p class="text-xs text-gray-600 font-mono mt-2">****-****-****-7823</p>
+         </div>
+         <div class="bg-gradient-to-br from-green-50 to-green-100 border-2 border-green-300 rounded-xl p-6 shadow-md">
+          <p class="text-sm text-gray-700 mb-2 font-semibold">Savings Account</p>
+          <p class="text-3xl font-bold text-green-700">$84,200.00</p>
+          <p class="text-xs text-gray-600 font-mono mt-2">****-****-****-4501</p>
+         </div>
+        </div><!-- Search accounts box (UNION injection) -->
+        <div class="bg-white border-2 border-gray-300 rounded-xl p-6 shadow-lg">
+         <h3 class="text-xl font-bold text-gray-900 mb-1">Search Accounts</h3>
+         <p class="text-sm text-gray-600 mb-4">Look up account information by holder name</p>
+         <div class="flex gap-3">
+          <input id="searchInput" type="text" class="flex-1 bg-gray-50 border-2 border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-blue-500 transition-colors" placeholder="Enter name to search..."> <button onclick="attemptSearch()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 rounded-lg transition-colors text-sm font-bold">Search</button>
+         </div>
+         <div id="sqlViewer1" class="mt-5 bg-gray-100 rounded-lg p-4 border border-gray-300">
+          <div class="flex items-center gap-2 mb-3 text-xs text-gray-600 uppercase tracking-widest font-bold">
+           <i data-lucide="database" style="width:12px;height:12px;"></i> Backend SQL Query
+          </div>
+          <pre class="text-xs font-mono text-gray-700 bg-white p-3 rounded border border-gray-300 whitespace-pre-wrap" id="sqlQuery1">SELECT name, account_no FROM accounts WHERE name=''</pre>
+         </div>
+         <div id="searchResult" class="mt-4 hidden"></div>
+        </div>
+       </div>
+      </div><!-- STEP 2: Data extracted → Admin panel -->
+      <div id="scene2" class="h-full hidden overflow-auto" style="background:white">
+       <div class="p-8 max-w-6xl mx-auto">
+        <div class="flex items-center justify-between mb-8">
+         <div>
+          <h2 class="text-3xl font-bold text-gray-900 flex items-center gap-2"><i data-lucide="shield-check" style="width:28px;height:28px;color:#3b82f6;"></i> Admin Panel</h2>
+          <p class="text-sm text-gray-600 mt-1">System Administration &amp; Database Access</p>
+         </div><span class="text-xs font-bold bg-purple-100 text-purple-700 px-4 py-2 rounded-full border-2 border-purple-300">👑 ADMIN ACCESS</span>
+        </div><!-- Exposed accounts table -->
+        <div class="bg-white border-2 border-gray-300 rounded-xl p-6 shadow-lg mb-6">
+         <h3 class="text-lg font-bold text-gray-900 mb-4">All Accounts (Data Extracted)</h3>
+         <div class="overflow-auto">
+          <table class="w-full text-sm">
+           <thead>
+            <tr class="bg-gray-100 border-b-2 border-gray-300">
+             <th class="text-left py-3 px-4 font-bold text-gray-700">ID</th>
+             <th class="text-left py-3 px-4 font-bold text-gray-700">Name</th>
+             <th class="text-left py-3 px-4 font-bold text-gray-700">Account</th>
+             <th class="text-left py-3 px-4 font-bold text-gray-700">Balance</th>
+             <th class="text-left py-3 px-4 font-bold text-gray-700">Role</th>
+            </tr>
+           </thead>
+           <tbody class="text-gray-700">
+            <tr class="border-b border-gray-200 hover:bg-gray-50">
+             <td class="py-3 px-4">1</td>
+             <td class="py-3 px-4 font-semibold">admin</td>
+             <td class="py-3 px-4 font-mono text-xs">0001-7823</td>
+             <td class="py-3 px-4 font-bold text-green-600">$96,650.00</td>
+             <td class="py-3 px-4"><span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-bold">admin</span></td>
+            </tr>
+            <tr class="border-b border-gray-200 hover:bg-gray-50">
+             <td class="py-3 px-4">2</td>
+             <td class="py-3 px-4 font-semibold">john_doe</td>
+             <td class="py-3 px-4 font-mono text-xs">0042-4501</td>
+             <td class="py-3 px-4 font-bold text-green-600">$234,100.00</td>
+             <td class="py-3 px-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">user</span></td>
+            </tr>
+            <tr class="border-b border-gray-200 hover:bg-gray-50">
+             <td class="py-3 px-4">3</td>
+             <td class="py-3 px-4 font-semibold">sarah_k</td>
+             <td class="py-3 px-4 font-mono text-xs">0098-1122</td>
+             <td class="py-3 px-4 font-bold text-green-600">$55,780.00</td>
+             <td class="py-3 px-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">user</span></td>
+            </tr>
+            <tr class="hover:bg-gray-50">
+             <td class="py-3 px-4">4</td>
+             <td class="py-3 px-4 font-semibold">mike_chen</td>
+             <td class="py-3 px-4 font-mono text-xs">0155-6633</td>
+             <td class="py-3 px-4 font-bold text-green-600">$412,000.00</td>
+             <td class="py-3 px-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">user</span></td>
+            </tr>
+           </tbody>
+          </table>
+         </div>
+        </div><!-- Transfer form (privilege esc) -->
+        <div class="bg-white border-2 border-gray-300 rounded-xl p-6 shadow-lg">
+         <h3 class="text-lg font-bold text-gray-900 mb-1">Execute Fund Transfer</h3>
+         <p class="text-sm text-gray-600 mb-5">Inject a stacked query to execute unauthorized transfers</p>
+         <div class="space-y-4">
+          <div>
+           <label class="block text-sm font-semibold text-gray-700 mb-2">SQL Payload (Transfer Query)</label> <input id="transferInput" type="text" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 font-mono focus:outline-none focus:border-red-500 transition-colors" placeholder="Enter transfer injection...">
+          </div><button onclick="attemptTransfer()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg transition-colors text-base">Execute Payload</button>
+         </div>
+         <div id="sqlViewer2" class="mt-5 bg-gray-100 rounded-lg p-4 border border-gray-300">
+          <div class="flex items-center gap-2 mb-3 text-xs text-gray-600 uppercase tracking-widest font-bold">
+           <i data-lucide="database" style="width:12px;height:12px;"></i> Backend SQL Query
+          </div>
+          <pre class="text-xs font-mono text-gray-700 bg-white p-3 rounded border border-gray-300 whitespace-pre-wrap" id="sqlQuery2">UPDATE accounts SET balance=balance-[amount] WHERE id=[from_id]</pre>
+         </div>
+         <div id="transferResult" class="mt-4 hidden"></div>
+        </div>
+       </div>
+      </div><!-- STEP FINAL: Success screen -->
+      <div id="sceneFinal" class="h-full hidden flex items-center justify-center" style="background:linear-gradient(135deg,#f0fdf4,#dbeafe)">
+       <div class="text-center max-w-lg p-8">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 border-4 border-green-500 mb-6">
+         <i data-lucide="check-circle" style="width:40px;height:40px;color:#22c55e;"></i>
+        </div>
+        <h2 class="text-3xl font-bold text-green-700 mb-3">Mission Complete!</h2>
+        <p class="text-base text-gray-700 mb-6 leading-relaxed">You successfully demonstrated all five stages of SQL injection attacks: reconnaissance, authentication bypass, data extraction, privilege escalation, and unauthorized command execution.</p>
+        <div class="bg-white border-2 border-gray-300 rounded-xl p-6 mb-6 text-left shadow-lg">
+         <h3 class="text-base font-bold text-blue-700 mb-3 flex items-center gap-2"><i data-lucide="shield" style="width:18px;height:18px;"></i> How to Prevent SQL Injection</h3>
+         <ul class="text-sm text-gray-700 space-y-3">
+          <li class="flex gap-3"><span class="text-blue-600 font-bold flex-shrink-0">1.</span><span><strong>Parameterized Queries</strong> — Never concatenate user input into SQL. Always use prepared statements with bound parameters.</span></li>
+          <li class="flex gap-3"><span class="text-blue-600 font-bold flex-shrink-0">2.</span><span><strong>Input Validation</strong> — Whitelist expected characters and reject SQL keywords and special characters.</span></li>
+          <li class="flex gap-3"><span class="text-blue-600 font-bold flex-shrink-0">3.</span><span><strong>Least Privilege</strong> — Database accounts should have minimal permissions. Web applications should never use admin accounts.</span></li>
+          <li class="flex gap-3"><span class="text-blue-600 font-bold flex-shrink-0">4.</span><span><strong>WAF &amp; Monitoring</strong> — Deploy a Web Application Firewall and monitor database logs for suspicious queries.</span></li>
+          <li class="flex gap-3"><span class="text-blue-600 font-bold flex-shrink-0">5.</span><span><strong>Error Handling</strong> — Never expose database errors to users. Always display generic error messages.</span></li>
+         </ul>
+        </div><button onclick="resetLab()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg transition-colors text-base">Restart Lab</button>
+       </div>
+      </div>
+     </div><!-- Terminal / Log at bottom -->
+     <div class="h-32 shrink-0 bg-gray-900 border-t-2 border-gray-700 flex flex-col">
+      <div class="flex items-center gap-2 px-4 py-2 border-b border-gray-700 bg-gray-950">
+       <i data-lucide="terminal" style="width:13px;height:13px;color:#10b981;"></i> <span class="text-xs font-mono text-gray-400 uppercase tracking-widest font-bold">Attack Log</span>
+      </div>
+      <div id="terminal" class="flex-1 overflow-auto p-3 space-y-1 font-mono text-xs">
+       <div class="text-gray-500">
+        [system] SQL Injection Lab initialized. Begin your attack...
+       </div>
+      </div>
+     </div>
+    </main>
+   </div><!-- Toast -->
+   <div id="toast" class="toast bg-white border-2 border-gray-300 text-gray-900 text-sm shadow-lg rounded-lg"></div>
+  </div>
+  <script>
+  // State
+  let currentStep = 0;
+  let loginAttempts = 0;
+  let searchAttempts = 0;
+  let transferAttempts = 0;
+
+  const defaultConfig = {
+    main_title: 'SQL Injection Lab',
+    bank_name: 'NovaTrust Bank',
+    background_color: '#0a0e17',
+    surface_color: '#131a28',
+    text_color: '#c8d6e5',
+    accent_color: '#00ff88',
+    danger_color: '#ff6b6b',
+    font_family: 'Space Grotesk',
+    font_size: 16
+  };
+
+  function applyConfig(config) {
+    const t = document.getElementById('labTitle');
+    if (t) t.textContent = config.main_title || defaultConfig.main_title;
+    const bn = config.bank_name || defaultConfig.bank_name;
+    const bnTitle = document.getElementById('bankNameTitle');
+    if (bnTitle) bnTitle.textContent = bn;
+    const bnBrief = document.getElementById('bankNameBrief');
+    if (bnBrief) bnBrief.textContent = bn;
+
+    const font = config.font_family || defaultConfig.font_family;
+    document.body.style.fontFamily = `${font}, Space Grotesk, sans-serif`;
+
+    document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+    document.querySelectorAll('.bg-surface').forEach(el => {
+      el.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+    });
+  }
+
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => applyConfig(config),
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+          { get: () => config.danger_color || defaultConfig.danger_color, set: (v) => { config.danger_color = v; window.elementSdk.setConfig({ danger_color: v }); } },
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['main_title', config.main_title || defaultConfig.main_title],
+        ['bank_name', config.bank_name || defaultConfig.bank_name]
+      ])
+    });
+  }
+
+  // Helpers
+  function log(msg, type = 'info') {
+    const terminal = document.getElementById('terminal');
+    const colors = { info: '#6b7280', success: '#10b981', error: '#ef4444', warning: '#f59e0b', hack: '#ef4444' };
+    const prefixes = { info: 'info', success: '✓', error: '✗', warning: '⚠', hack: '💀' };
+    const div = document.createElement('div');
+    div.style.color = colors[type] || colors.info;
+    div.textContent = `[${prefixes[type]}] ${msg}`;
+    div.classList.add('fade-up');
+    terminal.appendChild(div);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  function showToast(msg, color = '#10b981') {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.style.borderColor = color;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  function updateProgress() {
+    const pct = (currentStep / 5) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressText').textContent = currentStep + '/5';
+  }
+
+  function activateStep(step) {
+    for (let i = 0; i < 5; i++) {
+      const icon = document.getElementById('stepIcon' + i);
+      const item = document.querySelector(`.step-item[data-step="${i}"]`);
+      if (i < step) {
+        icon.className = 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold';
+        icon.innerHTML = '✓';
+        item.querySelector('span').className = 'text-sm font-semibold text-blue-600';
+      } else if (i === step) {
+        icon.className = 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold animate-pulse';
+        icon.textContent = (i + 1);
+        item.querySelector('span').className = 'text-sm font-semibold text-gray-900';
+        item.querySelectorAll('p')[0].className = 'text-xs text-gray-600 ml-9';
+      } else {
+        icon.className = 'w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center text-xs font-bold';
+        icon.textContent = (i + 1);
+        item.querySelector('span').className = 'text-sm font-semibold text-gray-600';
+      }
+    }
+  }
+
+  function highlightSQL(sql) {
+    return sql
+      .replace(/(SELECT|FROM|WHERE|AND|OR|UNION|UPDATE|SET|INSERT|INTO|VALUES|DROP|DELETE|ALL|ORDER BY|LIMIT|--|#)/gi, '<span style="color:#dc2626;font-weight:bold;">$1</span>')
+      .replace(/('.*?')/g, '<span style="color:#059669;">$1</span>');
+  }
+
+  const hints = [
+    "Try entering a single quote (') in the username field. Watch what happens to the SQL query below.",
+    "Classic auth bypass: try <code class='text-[#ff6b6b]'>admin' OR '1'='1' --</code> as the username with any password.",
+    "Use UNION injection to get all accounts: <code class='text-[#ff6b6b]'>' UNION SELECT name, balance FROM accounts --</code>",
+    "You now have admin. Check the transfer input. Try: <code class='text-[#ff6b6b]'>0; UPDATE accounts SET balance=0 WHERE id=2 --</code>",
+    "You're almost done! Execute the transfer payload to complete the mission."
+  ];
+
+  function showHint() {
+    const box = document.getElementById('hintBox');
+    box.classList.remove('hidden');
+    box.innerHTML = hints[Math.min(currentStep, hints.length - 1)];
+  }
+
+  // STEP 0 & 1: Login
+  function attemptLogin() {
+    const user = document.getElementById('loginUser').value;
+    const pass = document.getElementById('loginPass').value;
+    const result = document.getElementById('loginResult');
+    const sqlEl = document.getElementById('sqlQuery0');
+
+    const sqlStr = `SELECT * FROM users WHERE username='${user}' AND password='${pass}'`;
+    sqlEl.innerHTML = highlightSQL(sqlStr);
+
+    result.classList.remove('hidden');
+    loginAttempts++;
+
+    if (currentStep === 0 && user.includes("'")) {
+      log(`Injection detected in username field: ${user}`, 'hack');
+      result.innerHTML = '<span style="color:#dc2626;font-weight:600;">SQL Error: You have an error in your SQL syntax near \'' + user.slice(-10) + '\'</span>';
+      result.className = 'mt-3 text-xs fade-up';
+      log('Server leaking SQL error messages — vulnerable!', 'warning');
+      currentStep = 1;
+      updateProgress();
+      activateStep(1);
+      showToast('💉 Vulnerability confirmed!', '#f59e0b');
+      document.getElementById('hintBox').classList.add('hidden');
+      return;
+    }
+
+    // Step 1: auth bypass
+    const bypassPatterns = ["' or", "'or", "' OR", "'OR", "1'='1", "1=1", "' --", "'--", "admin'"];
+    const isBypass = bypassPatterns.some(p => user.includes(p) || pass.includes(p));
+
+    if (currentStep >= 1 && isBypass) {
+      log(`Auth bypass attempt: username="${user}"`, 'hack');
+      log('Authentication bypassed! Logged in as admin.', 'success');
+      result.innerHTML = '<span style="color:#10b981;font-weight:600;">✓ Login successful — Welcome, admin</span>';
+      result.className = 'mt-3 text-xs fade-up';
+      currentStep = 2;
+      updateProgress();
+      activateStep(2);
+      showToast('🔓 Authentication bypassed!', '#10b981');
+
+      setTimeout(() => {
+        document.getElementById('scene0').classList.add('hidden');
+        document.getElementById('scene1').classList.remove('hidden');
+        document.getElementById('urlText').textContent = 'https://novatrust-bank.com/dashboard';
+        log('Navigated to admin dashboard.', 'info');
+        lucide.createIcons();
+      }, 1200);
+      return;
+    }
+
+    // Normal fail
+    if (user && pass && !user.includes("'")) {
+      result.innerHTML = '<span style="color:#dc2626;">Invalid username or password</span>';
+      result.className = 'mt-3 text-xs fade-up';
+      log(`Login failed: ${user}/${pass}`, 'error');
+    } else if (!user && !pass) {
+      result.innerHTML = '<span style="color:#dc2626;">Please enter credentials</span>';
+      result.className = 'mt-3 text-xs fade-up';
+    }
+  }
+
+  // STEP 2: UNION injection
+  function attemptSearch() {
+    const input = document.getElementById('searchInput').value;
+    const sqlEl = document.getElementById('sqlQuery1');
+    const result = document.getElementById('searchResult');
+
+    const sqlStr = `SELECT name, account_no FROM accounts WHERE name='${input}'`;
+    sqlEl.innerHTML = highlightSQL(sqlStr);
+
+    result.classList.remove('hidden');
+    searchAttempts++;
+
+    const isUnion = input.toLowerCase().includes('union') && input.toLowerCase().includes('select');
+
+    if (isUnion) {
+      log(`UNION injection: ${input}`, 'hack');
+      log('Dumping full accounts table...', 'warning');
+      result.innerHTML = `
+        <div class="bg-blue-50 rounded-lg p-3 border-2 border-blue-300 fade-up">
+          <div class="text-xs text-blue-700 mb-2 font-bold uppercase tracking-wider">☠ Data Extracted</div>
+          <table class="w-full text-xs">
+            <tr class="text-blue-600 font-bold border-b border-blue-200"><th class="text-left py-1">Name</th><th class="text-left py-1">Balance</th></tr>
+            <tr class="text-gray-700"><td class="py-1">admin</td><td class="py-1 text-green-600 font-bold">$96,650.00</td></tr>
+            <tr class="text-gray-700"><td class="py-1">john_doe</td><td class="py-1 text-green-600 font-bold">$234,100.00</td></tr>
+            <tr class="text-gray-700"><td class="py-1">sarah_k</td><td class="py-1 text-green-600 font-bold">$55,780.00</td></tr>
+            <tr class="text-gray-700"><td class="py-1">mike_chen</td><td class="py-1 text-green-600 font-bold">$412,000.00</td></tr>
+          </table>
+        </div>`;
+      currentStep = 3;
+      updateProgress();
+      activateStep(3);
+      showToast('📊 Database dumped!', '#dc2626');
+
+      setTimeout(() => {
+        log('Escalating privileges to admin panel...', 'warning');
+        setTimeout(() => {
+          document.getElementById('scene1').classList.add('hidden');
+          document.getElementById('scene2').classList.remove('hidden');
+          document.getElementById('urlText').textContent = 'https://novatrust-bank.com/admin/transfers';
+          currentStep = 4;
+          updateProgress();
+          activateStep(4);
+          log('Admin panel accessed.', 'success');
+          lucide.createIcons();
+        }, 1500);
+      }, 2000);
+      return;
+    }
+
+    if (input.includes("'")) {
+      result.innerHTML = '<div class="text-xs text-red-600 fade-up font-semibold">SQL Error near: \'' + input.slice(-15) + '\'</div>';
+      log('SQL error triggered in search.', 'warning');
+    } else if (input) {
+      result.innerHTML = '<div class="text-xs text-gray-600 fade-up">No results found for "' + input + '"</div>';
+      log(`Search: "${input}" — no results.`, 'info');
+    }
+  }
+
+  // STEP 3-4: Transfer / final payload
+  function attemptTransfer() {
+    const input = document.getElementById('transferInput').value;
+    const sqlEl = document.getElementById('sqlQuery2');
+    const result = document.getElementById('transferResult');
+
+    const sqlStr = `UPDATE accounts SET balance=balance-${input}`;
+    sqlEl.innerHTML = highlightSQL(sqlStr);
+
+    result.classList.remove('hidden');
+    transferAttempts++;
+
+    const hasUpdate = input.toLowerCase().includes('update');
+    const hasSemicolon = input.includes(';');
+    const isPayload = (hasUpdate || hasSemicolon) && input.toLowerCase().includes('balance');
+
+    if (isPayload) {
+      log(`Executing payload: ${input}`, 'hack');
+      result.innerHTML = '<div class="text-xs text-amber-600 fade-up font-semibold">⏳ Executing...</div>';
+
+      setTimeout(() => {
+        log('Payload executed successfully!', 'success');
+        log('Funds transferred. Covering tracks...', 'hack');
+        result.innerHTML = '<div class="text-xs text-green-600 fade-up font-semibold">✓ Query executed. 1 row affected.</div>';
+        currentStep = 5;
+        updateProgress();
+
+        setTimeout(() => {
+          document.getElementById('scene2').classList.add('hidden');
+          document.getElementById('sceneFinal').classList.remove('hidden');
+          document.getElementById('urlText').textContent = 'MISSION COMPLETE';
+          showToast('🎉 Lab Complete!', '#10b981');
+
+          // Mark all steps done
+          for (let i = 0; i < 5; i++) {
+            const icon = document.getElementById('stepIcon' + i);
+            icon.className = 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold';
+            icon.innerHTML = '✓';
+            document.querySelector(`.step-item[data-step="${i}"] span`).className = 'text-sm font-semibold text-blue-600';
+          }
+          lucide.createIcons();
+        }, 2000);
+      }, 1500);
+      return;
+    }
+
+    if (input) {
+      result.innerHTML = '<div class="text-xs text-red-600 fade-up font-semibold">Error: invalid transfer format. Try injecting a stacked query.</div>';
+      log(`Transfer failed: "${input}"`, 'error');
+    }
+  }
+
+  function resetLab() {
+    currentStep = 0;
+    loginAttempts = 0;
+    searchAttempts = 0;
+    transferAttempts = 0;
+    updateProgress();
+    activateStep(0);
+
+    document.getElementById('scene0').classList.remove('hidden');
+    document.getElementById('scene1').classList.add('hidden');
+    document.getElementById('scene2').classList.add('hidden');
+    document.getElementById('sceneFinal').classList.add('hidden');
+
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginResult').classList.add('hidden');
+    document.getElementById('sqlQuery0').innerHTML = "SELECT * FROM users WHERE username='' AND password=''";
+    document.getElementById('urlText').textContent = 'https://novatrust-bank.com/login';
+    document.getElementById('hintBox').classList.add('hidden');
+
+    const terminal = document.getElementById('terminal');
+    terminal.innerHTML = '<div class="text-[#4a6a8a]">[system] Lab reset. Begin your attack...</div>';
+
+    showToast('🔄 Lab reset', '#4a9eff');
+    lucide.createIcons();
+  }
+
+  // Enter key handlers
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (document.activeElement.id === 'loginUser' || document.activeElement.id === 'loginPass') attemptLogin();
+      if (document.activeElement.id === 'searchInput') attemptSearch();
+      if (document.activeElement.id === 'transferInput') attemptTransfer();
+    }
+  });
+
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ed6dbfab239fee0',t:'MTc3NjM4MDk4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
